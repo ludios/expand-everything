@@ -1334,20 +1334,20 @@ if (document.querySelector("#mastodon[data-props], #mastodon-status[data-props]"
 	});
 }
 
-// Test page: https://x.com/AChillGhost/status/1761774191920005343
+// Test page (logged in): https://x.com/AChillGhost/status/1761774191920005343
 // Expected: all replies expanded; "Show replies" is not visible
 //
-// Test page: https://x.com/Aella_Girl/status/1811478649964843329
+// Test page (logged in): https://x.com/Aella_Girl/status/1811478649964843329
 // Expected: after scrolling down, "Show probable spam" button is not visible; "Probable spam" tweets are visible
 //
-// Test page: https://x.com/liz_love_lace/status/1812457271126835489
+// Test page (logged in): https://x.com/liz_love_lace/status/1812457271126835489
 // Expected: after scrolling down, "Show additional replies, including those that may contain offensive content" is not visible
 //
-// Test page: https://x.com/ledwards/status/1916218168626012356
+// Test page (logged in): https://x.com/ledwards/status/1916218168626012356
 // Expected: after scrolling down about 4000 pixels, no long reply above that point shows "Show more"
 //
-// Test page: https://x.com/KalebPrime/status/1486262773743038464
-// Expected: if "Display media that may contain sensitive content" is off in X's settings, the picture is not blurred, and "Content warning: Sensitive content" is not visible
+// Test page (logged in): https://x.com/KalebPrime/status/1486262773743038464
+// Expected: for an account whose setting "Display media that may contain sensitive content" is off, the picture is not blurred, and "Content warning: Sensitive content" is not visible
 if (loc.startsWith("https://twitter.com/") || loc.startsWith("https://x.com/")) {
 	observe(1000, [
 		// "Show replies"
@@ -1358,7 +1358,7 @@ if (loc.startsWith("https://twitter.com/") || loc.startsWith("https://x.com/")) 
 		'button > div[style^="text-overflow: unset;"] > span[class][style="text-overflow: unset;"] > span[class][style="text-overflow: unset;"]',
 		// "Show more" on long tweets
 		'button[data-testid="tweet-text-show-more-link"][type="button"] > span[class]',
-		// "Show" button on Content Warning: Graphic Content
+		// "Show" button on "Content warning: ..." over media
 		// "View" button on "The following media includes potentially sensitive content."
 		'button > div > div > span > span[class="css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3"]',
 	], el => {
