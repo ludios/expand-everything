@@ -415,6 +415,13 @@
 // @match       https://*.stackoverflow.com/*
 // @match       https://*.superuser.com/*
 //
+// Blogger sites
+// @match       https://daviddeley.com/*
+//
+// Habr sites
+// @match       https://habr.com/*
+// @match       https://*.habr.com/*
+//
 // ==/UserScript==
 
 const loc = window.location.href;
@@ -1557,4 +1564,40 @@ if (
 			click_if_unclicked(el);
 		}
 	});
+}
+
+// Test page: https://daviddeley.com/autohotkey/parameters/parameters.htm
+// Expected: plus image button blocks are expanded
+if (loc.startsWith("https://daviddeley.com/")) {
+  observe(1000, [
+    // "[+]..."
+    '[class^="expand"]',
+  ], el => {
+    clickIfUnclicked(el);
+  });
+}
+
+// Test page: https://habr.com/ru/articles/1023352/
+// Expected: spoiler blocks and comments are expanded
+if (window.location.host === "habr.com" || window.location.host.endsWith(".habr.com")) {
+  observe(1000, [
+    // ">..."
+    'details[class^="spoiler"]',
+    // "> Spoiler header"
+    'div.spoiler:not(.spoiler_open)',
+  ], el => {
+    if (el.nodeName === 'DETAILS') {
+      el.classList.replace('spoiler', 'spoiler_open'); // to avoid selection
+      el.open = true;
+    } else if (el.nodeName === 'DIV') {
+      el.classList.add('spoiler_open');
+    }
+  });
+
+  observe(1000, [
+    // "Show all comments"
+    '[class^="tm-height-limiter__expand-button"]',
+  ], el => {
+    clickIfUnclicked(el);
+  });
 }
