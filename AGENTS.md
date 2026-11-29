@@ -43,7 +43,7 @@ Use `rg` in various ways until you know you need the rest of the file.
 
 If you're Claude and are spending a lot of time in hairy / complex code, ask Astra for help, with `run_in_background` (Astra can take several minutes):
 
-	codex exec -c model="gpt-6-astra" -c model_reasoning_effort="xhigh" -s read-only - 2> LOG_FILE <<'EOF'
+	codex exec -c model="gpt-6.2-astra" -c model_reasoning_effort="xhigh" -s read-only - 2> LOG_FILE <<'EOF'
 	PROMPT
 	EOF
 
@@ -69,7 +69,9 @@ If you can't fetch something, use google-chrome or curl_chrome152 on this machin
 
 # English
 
-All new English must be maximally unambiguous, even if it becomes slightly longer! Think as a reader, and read the text every possible way. For example, never write "cannot change a hash once set" instead of "cannot change a hash (if already set)".
+Write like a person who knows classic style i.e. _Clear and Simple as the Truth_; English must be maximally unambiguous, even if it becomes longer. Think as a reader, and read the text every possible way. For example, never write "cannot change a hash once set" instead of "cannot change a hash (if already set)".
+
+!! Important !! Negate the verb (not the noun) with e.g. "I didn't ..." or "Don't make a ..." instead of sticking "no" before some noun; very bad: "Make no piece picker when ...", "needs no", etc.
 
 If you're Claude, you can also ask Astra to rewrite stuff, with the `codex exec` command shown earlier in this file.
 
@@ -195,6 +197,8 @@ When small commits are too hard with e.g. the build still working, larger commit
 
 **Use the imperative mood in the subject line**. Do not end the subject line with a period. Wrap the body at 72 characters, generally.
 
+Commit IDs written to a file, commit message, or chat must have >= 12 chars to avoid ambiguity later.
+
 Sample subject line:
 
 	Don't insert a file and rollback a transaction just to get the id
@@ -214,7 +218,7 @@ Automatically commit your changes with this commit template:
 
 	Subject line
 
-	A longer description or explanation of why/what is changing, when it is genuinely helpful.
+	Only if needed: a longer description of the change being made, esp. why. Never _start_ a paragraph writing about the prior state of the code here, except where it is very needed; in those cases be very explicit with e.g. "Previously, "
 
 	Model-output: model name e.g. Claude Mythos 5.2
 
@@ -222,7 +226,7 @@ Automatically commit your changes with this commit template:
 
 # Code review after each commit
 
-After each commit made, get it reviewed by Codex and by Claude, all at xhigh reasoning, by running this in the repository, in one Bash call with `run_in_background` (the reviews can take many minutes):
+After each commit made, get it reviewed by Codex and by Claude, at xhigh reasoning effort (but Claude's fallback model at a lower effort), by running this in the repository, in one Bash call with `run_in_background` (the reviews can take many minutes):
 
 	review-commits <sha>
 
