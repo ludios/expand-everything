@@ -74,6 +74,7 @@
 // @match       https://www.derekthompson.org/*
 // @match       https://www.deusinmachina.net/*
 // @match       https://www.dgtlgrove.com/*
+// @match       https://www.discordiareview.com/*
 // @match       https://www.distilled.earth/*
 // @match       https://dkb.blog/*
 // @match       https://www.dropsitenews.com/*
