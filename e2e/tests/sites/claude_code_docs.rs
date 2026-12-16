@@ -1,6 +1,6 @@
 use anyhow::{Result, ensure};
-use expand_everything_e2e::userscript::{CLICKED_TEXTS, OBSERVING};
-use expand_everything_e2e::{open, wait_for, with_chrome};
+use expand_everything_e2e::userscript::{CLICKED_TEXTS, OBSERVING, Start};
+use expand_everything_e2e::{open, wait_for, with_chrome, with_chrome_starting};
 use serde::Deserialize;
 use std::time::Duration;
 use zendriver::Tab;
@@ -178,8 +178,11 @@ async fn changelog_details_closed_by_the_user_stay_closed() -> Result<()> {
 }
 
 #[tokio::test]
-async fn version_linked_to_stays_in_the_window() -> Result<()> {
-    with_chrome(async |browser| {
+async fn version_linked_to_stays_in_the_window_with_a_userscript_that_starts_after_the_load_event()
+-> Result<()> {
+    // Until the page's load event, Chrome itself keeps the version in the
+    // window, so only <details> that a userscript opens later can move it out.
+    with_chrome_starting(Start::AfterLoad, async |browser| {
         let tab = open(browser, VERSION_LINK).await?;
         expect(
             &tab,

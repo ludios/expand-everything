@@ -1531,13 +1531,13 @@ if (loc.startsWith("https://claude.ai/chat/")) {
 // Test page: https://code.claude.com/docs/en/changelog
 // Expected: a <details> that the user closes stays closed
 //
-// Test page: https://code.claude.com/docs/en/changelog#2-1-0
+// Test page: https://code.claude.com/docs/en/changelog#2-1-0 (with the userscript started after the page's load event)
 // Expected: "2.1.0" stays in the window
 if (loc.startsWith("https://code.claude.com/docs/")) {
-	// The element that the address's #fragment names (or null), and its
-	// distance from the top of the window before the first click of the
-	// current look at the page, or null if the current look hasn't clicked yet
-	let place = null;
+	// Each closed <details> that started above the top of the window before
+	// the first click of the current look at the page, with its height then,
+	// or null if the current look hasn't clicked yet
+	let above = null;
 	observe(1000, [
 		// "Show N improvements" or "Show N bug fixes" on the changelog (or
 		// "Hide ..." while it is open)
@@ -1545,17 +1545,19 @@ if (loc.startsWith("https://code.claude.com/docs/")) {
 	], el => {
 		const details = el.parentElement;
 		if (!details.open && !already_clicked.get(el)) {
-			// On this page, the browser doesn't keep the element that a link
-			// names in place when a <details> above it opens, so the userscript
-			// scrolls after its clicks.
-			if (place === null) {
-				const target = document.querySelector(":target");
-				place = {target, top: target?.getBoundingClientRect().top};
+			// On this page, the browser's scroll anchoring doesn't keep the
+			// reader's place when a <details> above it opens, so after its clicks,
+			// the userscript scrolls down by as much as those <details> grew.
+			if (above === null) {
+				above = [...document.querySelectorAll("details.expandable:not([open])")]
+					.filter(d => d.getBoundingClientRect().top < 0)
+					.map(d => ({details: d, height: d.offsetHeight}));
 				queueMicrotask(() => {
-					if (place.target !== null) {
-						scrollBy(0, place.target.getBoundingClientRect().top - place.top);
+					const growth = above.reduce((sum, a) => sum + a.details.offsetHeight - a.height, 0);
+					if (growth !== 0) {
+						scrollBy({top: growth, behavior: "instant"});
 					}
-					place = null;
+					above = null;
 				});
 			}
 			click_if_unclicked(el);
