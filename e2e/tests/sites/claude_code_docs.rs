@@ -18,11 +18,13 @@ const OVERVIEW: &str = "https://code.claude.com/docs/en/overview";
 /// A CSS selector for the link to [`CHANGELOG`].
 const CHANGELOG_LINK: &str = r#"a[href="/docs/en/changelog"]"#;
 
+/// A link to version 2.1.0 in [`CHANGELOG`], below more than 250
+/// `<details>`.
+const VERSION_LINK: &str = "https://code.claude.com/docs/en/changelog#2-1-0";
+
 /// What a test waits for.
 #[derive(Debug, Deserialize)]
 struct Page {
-    /// The page's address.
-    href: String,
     /// How many `<details>` of the changelog the page has.
     details: usize,
     /// How many of the [`Page::details`] are closed.
@@ -30,16 +32,18 @@ struct Page {
     /// How many of the [`Page::details`] have a `<summary>` that doesn't
     /// start with "Hide".
     not_saying_hide: usize,
+    /// Whether the window shows the top of the element that the address's
+    /// #fragment names, or `None` if the address doesn't have a #fragment.
+    fragment_in_window: Option<bool>,
     /// The texts of the userscript's clicks (see [`CLICKED_TEXTS`]).
     clicked: Vec<String>,
 }
 
 impl Page {
-    /// Whether the page is [`CHANGELOG`] and has every `<details>` open and
-    /// saying "Hide", after the userscript clicked a "Show ...".
+    /// Whether the page has a `<details>` of the changelog, and has every one
+    /// open and saying "Hide", after the userscript clicked a "Show ...".
     fn expanded(&self) -> bool {
-        self.href == CHANGELOG
-            && self.details > 0
+        self.details > 0
             && self.closed == 0
             && self.not_saying_hide == 0
             && self.clicked.iter().any(|text| text.starts_with("Show "))
@@ -51,11 +55,12 @@ fn page_expression() -> String {
     format!(
         r#"(() => {{
             const details = [...document.querySelectorAll("details.expandable")];
+            const fragment_top = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.getBoundingClientRect().top;
             return {{
-                href: location.href,
                 details: details.length,
                 closed: details.filter((d) => !d.open).length,
                 not_saying_hide: details.filter((d) => !d.querySelector(":scope > summary").textContent.startsWith("Hide")).length,
+                fragment_in_window: location.hash ? fragment_top >= 0 && fragment_top < innerHeight : null,
                 clicked: {CLICKED_TEXTS},
             }};
         }})()"#
@@ -159,6 +164,22 @@ async fn changelog_details_closed_by_the_user_stay_closed() -> Result<()> {
             &tab,
             "the one <details> that the test closed to stay closed and say \"Show\"",
             |p| p.closed == 1 && p.not_saying_hide == 1,
+        )
+        .await?;
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn version_linked_to_stays_in_the_window() -> Result<()> {
+    with_chrome(async |browser| {
+        let tab = open(browser, VERSION_LINK).await?;
+        expect(
+            &tab,
+            "every <details> of the changelog to be open and to say \"Hide\", after the userscript \
+             clicked \"Show ...\", with the version that the link names still in the window",
+            |p| p.expanded() && p.fragment_in_window == Some(true),
         )
         .await?;
         Ok(())
