@@ -1544,27 +1544,35 @@ if (loc.startsWith("https://code.claude.com/docs/")) {
 		'details.expandable > summary',
 	], el => {
 		const details = el.parentElement;
-		if (!details.open && !already_clicked.get(el)) {
-			// On this page, the browser's scroll anchoring doesn't keep the
-			// reader's place when a <details> above it opens, so after its clicks,
-			// the userscript scrolls down by as much as those <details> grew.
-			if (above === null) {
-				above = [...document.querySelectorAll("details.expandable:not([open])")]
-					.filter(d => d.getBoundingClientRect().top < 0)
-					.map(d => ({details: d, height: d.offsetHeight}));
-				queueMicrotask(() => {
-					const growth = above.reduce((sum, a) => sum + a.details.offsetHeight - a.height, 0);
-					if (growth !== 0) {
-						scrollBy({top: growth, behavior: "instant"});
-					}
-					above = null;
-				});
+		// A <summary> is clicked only if its <details> is closed when the
+		// userscript first sees it, so that a <details> that the user closes
+		// stays closed.
+		if (!already_clicked.get(el)) {
+			already_clicked.set(el, true);
+			if (!details.open) {
+				// On this page, the browser's scroll anchoring doesn't keep the
+				// reader's place when a <details> above it opens, so after its
+				// clicks, the userscript scrolls down by as much as those
+				// <details> grew.
+				if (above === null) {
+					above = [...document.querySelectorAll("details.expandable:not([open])")]
+						.filter(d => d.getBoundingClientRect().top < 0)
+						.map(d => ({details: d, height: d.offsetHeight}));
+					queueMicrotask(() => {
+						const growth = above.reduce((sum, a) => sum + a.details.offsetHeight - a.height, 0);
+						if (growth !== 0) {
+							scrollBy({top: growth, behavior: "instant"});
+						}
+						above = null;
+					});
+				}
+				el.click();
 			}
-			click_if_unclicked(el);
 		}
 		// React ignores the toggle event of a <details> that it hasn't finished
-		// hydrating, which leaves the open <details> saying "Show", so the
-		// userscript repeats the event until React has handled it.
+		// hydrating, which leaves the open <details> saying "Show", so on each
+		// look at the page (see look_again_unless), the userscript dispatches
+		// the event again while the <details> says "Show".
 		if (details.open && !look_again_unless(el.getAttribute("aria-expanded") === "true")) {
 			details.dispatchEvent(new Event("toggle"));
 		}
