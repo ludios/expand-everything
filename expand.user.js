@@ -1539,27 +1539,33 @@ if (loc.startsWith("https://code.claude.com/docs/")) {
 	// current look at the page, or null if the current look hasn't clicked yet
 	let place = null;
 	observe(1000, [
-		// "Show N improvements" or "Show N bug fixes" on the changelog
-		'details.expandable:not([open]) > summary',
+		// "Show N improvements" or "Show N bug fixes" on the changelog (or
+		// "Hide ..." while it is open)
+		'details.expandable > summary',
 	], el => {
-		// A <details> opened before React hydrates it would still say "Show".
-		if (already_clicked.get(el) || !look_again_unless(react_hydrated(el.parentElement))) {
-			return;
+		const details = el.parentElement;
+		if (!details.open && !already_clicked.get(el)) {
+			// On this page, the browser doesn't keep the element that a link
+			// names in place when a <details> above it opens, so the userscript
+			// scrolls after its clicks.
+			if (place === null) {
+				const target = document.querySelector(":target");
+				place = {target, top: target?.getBoundingClientRect().top};
+				queueMicrotask(() => {
+					if (place.target !== null) {
+						scrollBy(0, place.target.getBoundingClientRect().top - place.top);
+					}
+					place = null;
+				});
+			}
+			click_if_unclicked(el);
 		}
-		// On this page, the browser doesn't keep the element that a link names
-		// in place when a <details> above it opens, so the userscript scrolls
-		// after its clicks.
-		if (place === null) {
-			const target = document.querySelector(":target");
-			place = {target, top: target?.getBoundingClientRect().top};
-			queueMicrotask(() => {
-				if (place.target !== null) {
-					scrollBy(0, place.target.getBoundingClientRect().top - place.top);
-				}
-				place = null;
-			});
+		// React ignores the toggle event of a <details> that it hasn't finished
+		// hydrating, which leaves the open <details> saying "Show", so the
+		// userscript repeats the event until React has handled it.
+		if (details.open && !look_again_unless(el.getAttribute("aria-expanded") === "true")) {
+			details.dispatchEvent(new Event("toggle"));
 		}
-		click_if_unclicked(el);
 	});
 }
 
