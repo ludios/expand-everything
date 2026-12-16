@@ -32,6 +32,7 @@
 // @match       https://www.bloomberg.com/*
 // @match       https://www.criticker.com/*
 // @match       https://claude.ai/chat/*
+// @match       https://code.claude.com/docs/*
 //
 // Substack sites
 // @match       https://substack.com/*
@@ -1520,6 +1521,24 @@ if (loc.startsWith("https://claude.ai/chat/")) {
 		'button[class="pb-3 pt-1 text-xs text-text-500/80 hover:text-text-100 transition w-3/4 text-left rounded-lg"]',
 	], el => {
 		click_if_unclicked(el);
+	});
+}
+
+// Test page: https://code.claude.com/docs/en/changelog
+// Test page: https://code.claude.com/docs/en/overview followed by a click on "Changelog"
+// Expected: every "Show N improvements" and "Show N bug fixes" is open and says "Hide"
+//
+// Test page: https://code.claude.com/docs/en/changelog
+// Expected: a <details> that the user closes stays closed
+if (loc.startsWith("https://code.claude.com/docs/")) {
+	observe(1000, [
+		// "Show N improvements" or "Show N bug fixes" on the changelog
+		'details.expandable:not([open]) > summary',
+	], el => {
+		// A <details> opened before React hydrates it would still say "Show".
+		if (look_again_unless(react_hydrated(el.parentElement))) {
+			click_if_unclicked(el);
+		}
 	});
 }
 

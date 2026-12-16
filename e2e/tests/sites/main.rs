@@ -10,6 +10,7 @@
 //! the page but doesn't click it.
 
 mod bloomberg;
+mod claude_code_docs;
 mod cnn;
 mod criticker;
 mod gist;

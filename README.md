@@ -43,6 +43,7 @@ Then, visit [expand.user.js](https://raw.githubusercontent.com/ludios/expand-eve
 - https://www.google.com/ (in reviews for a business, expand text)
 - https://x.com/ & https://twitter.com/ ("show more" on long tweets; in threads, show replies to replies, show "probable spam")
 - https://claude.ai/chat/ (expand reasoning and user prompt)
+- https://code.claude.com/docs/ (expand changelog)
 - https://stackoverflow.com/ and all other Stack Exchange sites (show all comments)
 - https://\*.substack.com/ and many Substack publications on their own domains (dismiss subscribe overlay, expand comment text)
 - https://substack.com/ (expand comment text on notes)
