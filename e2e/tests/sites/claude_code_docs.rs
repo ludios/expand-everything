@@ -1,5 +1,5 @@
 use anyhow::{Result, ensure};
-use expand_everything_e2e::userscript::CLICKED_TEXTS;
+use expand_everything_e2e::userscript::{CLICKED_TEXTS, OBSERVING};
 use expand_everything_e2e::{open, wait_for, with_chrome};
 use serde::Deserialize;
 use std::time::Duration;
@@ -37,6 +37,9 @@ struct Page {
     fragment_in_window: Option<bool>,
     /// The texts of the userscript's clicks (see [`CLICKED_TEXTS`]).
     clicked: Vec<String>,
+    /// Whether the userscript's `MutationObserver` is observing the page
+    /// (see [`OBSERVING`]).
+    observing: bool,
 }
 
 impl Page {
@@ -62,6 +65,7 @@ fn page_expression() -> String {
                 not_saying_hide: details.filter((d) => !d.querySelector(":scope > summary").textContent.startsWith("Hide")).length,
                 fragment_in_window: location.hash ? fragment_top >= 0 && fragment_top < innerHeight : null,
                 clicked: {CLICKED_TEXTS},
+                observing: {OBSERVING},
             }};
         }})()"#
     )
@@ -113,7 +117,7 @@ async fn changelog_details_are_opened() -> Result<()> {
 async fn changelog_details_are_opened_after_following_a_link_to_the_changelog() -> Result<()> {
     with_chrome(async |browser| {
         let tab = open(browser, OVERVIEW).await?;
-        // Until React has hydrated the link, a click on it loads the
+        // A click on the link before React has hydrated it loads the
         // changelog as a new page.
         wait_for(
             &tab,
@@ -149,9 +153,10 @@ async fn changelog_details_closed_by_the_user_stay_closed() -> Result<()> {
     with_chrome(async |browser| {
         let tab = open(browser, CHANGELOG).await?;
         expect_expanded(&tab).await?;
-        // Closing a <details> changes only attributes and text, which the
-        // userscript's `MutationObserver` ignores, so the test also adds an
-        // element, to make the userscript look at the page again.
+        // Closing a <details> changes only attributes and the data of text
+        // nodes, which the userscript's `MutationObserver` ignores, so the
+        // test also adds an element, to make the userscript look at the page
+        // again (while it is still observing).
         tab.evaluate_main::<bool>(
             r#"(() => {
                 document.querySelector("details.expandable > summary").click();
@@ -162,8 +167,9 @@ async fn changelog_details_closed_by_the_user_stay_closed() -> Result<()> {
         .await?;
         expect(
             &tab,
-            "the one <details> that the test closed to stay closed and say \"Show\"",
-            |p| p.closed == 1 && p.not_saying_hide == 1,
+            "the one <details> that the test closed to stay closed and say \"Show\", while the \
+             userscript observes the page",
+            |p| p.observing && p.closed == 1 && p.not_saying_hide == 1,
         )
         .await?;
         Ok(())
