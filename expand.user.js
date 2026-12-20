@@ -1346,32 +1346,37 @@ if (document.querySelector("#mastodon[data-props], #mastodon-status[data-props]"
 // Expected: for an account whose setting "Display media that may contain sensitive content" is off, the picture is not blurred, and "Content warning: Sensitive content" is not visible
 // Expected: after scrolling down, "Show probable spam" button is not visible; "Probable spam" tweets are visible
 if (loc.startsWith("https://twitter.com/") || loc.startsWith("https://x.com/")) {
-	observe(1000, [
-		// "Show replies" and "Show probable spam", each a row among a post's replies
-		'li[data-index] button[type="button"][data-navigation-stop]',
-		// "Show more" at the end of a long post's text
-		'article button[lang][type="button"]',
-		// "Show" on the cover "Content warning: ..." over a post's media
-		'article svg[data-icon="icon-eye-off"] ~ button[data-slot="xds-button"]',
+	// The texts of the previous design's buttons
+	const old_texts = ["Show replies", "Show probable spam", "Show", "Show more", "View"];
+	// For each selector, the texts that a selected element may have to be clicked
+	const texts_of = new Map([
+		// A button that stands for hidden replies, among a post's replies
+		['li[data-index] button[type="button"][data-navigation-stop]', ["Show replies", "Show probable spam"]],
+		// At the end of a long post's text
+		['article button[lang][type="button"]', ["Show more"]],
+		// On the cover "Content warning: ..." over a post's media
+		['article svg[data-icon="icon-eye-off"] ~ button[data-slot="xds-button"]', ["Show"]],
 
 		// The rest are for the design from before November 2026, which X still
 		// shows to accounts in some countries.
 		// "Show replies"
-		'button[role="button"] > div > div > div[style][dir] > span[class^="css-"]',
+		['button[role="button"] > div > div > div[style][dir] > span[class^="css-"]', old_texts],
 		// "Show probable spam"
-		'button[class][role="button"][type="button"] > div > div[dir="ltr"][style] > span[class^="css-"]',
+		['button[class][role="button"][type="button"] > div > div[dir="ltr"][style] > span[class^="css-"]', old_texts],
 		// "Show additional replies, including those that may contain offensive content"
-		'button > div[style^="text-overflow: unset;"] > span[class][style="text-overflow: unset;"] > span[class][style="text-overflow: unset;"]',
+		['button > div[style^="text-overflow: unset;"] > span[class][style="text-overflow: unset;"] > span[class][style="text-overflow: unset;"]', old_texts],
 		// "Show more" on long tweets
-		'button[data-testid="tweet-text-show-more-link"][type="button"] > span[class]',
+		['button[data-testid="tweet-text-show-more-link"][type="button"] > span[class]', old_texts],
 		// "Show" button on "Content warning: ..." over media
 		// "View" button on "The following media includes potentially sensitive content."
-		'button > div > div > span > span[class="css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3"]',
-	], el => {
-		const texts = ["Show replies", "Show probable spam", "Show more", "Show", "View"];
-		// X's server renders the page (since November 2026), so React may not
-		// have hydrated `el` yet.
-		if (texts.includes(el.innerText.trim()) && look_again_unless(react_hydrated(el))) {
+		['button > div > div > span > span[class="css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3"]', old_texts],
+	]);
+	observe(1000, [...texts_of.keys()], el => {
+		const text = el.innerText.trim();
+		const wanted = [...texts_of].some(([selector, texts]) => el.matches(selector) && texts.includes(text));
+		// In the design since November 2026, X's server renders the page, so
+		// React may not have hydrated `el` yet.
+		if (wanted && look_again_unless(react_hydrated(el))) {
 			click_if_unclicked(el);
 		}
 	});
