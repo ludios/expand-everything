@@ -37,7 +37,8 @@ const LONG_REPLIES_DEPTH: u32 = 8000;
 
 /// A JavaScript expression that is truthy once the page shows that the
 /// cookies log in: once it has the button that opens the menu of the user's
-/// account.
+/// account, in the web app that X has rolled out since November 2026 (the
+/// tests don't know the previous one).
 const LOGGED_IN: &str = r#"document.querySelector('button[aria-label="Account menu"]')"#;
 
 /// A JavaScript function that takes a text, and returns how many `button`
@@ -114,7 +115,7 @@ async fn probable_spam_is_shown() -> Result<()> {
     let expression = format!(
         r#"(() => {{
             const rows = [...document.querySelectorAll("main li[data-index]")];
-            const heading_text = (row) => row.querySelector("h2")?.innerText.trim() ?? null;
+            const heading_text = (row) => row.querySelector("article") === null ? row.querySelector("h2")?.innerText.trim() ?? null : null;
             const spam_heading = rows.find((row) => heading_text(row) === "Probable spam");
             if (spam_heading === undefined) {{
                 window.scrollTo(0, document.documentElement.scrollHeight);
@@ -207,8 +208,8 @@ async fn flagged_picture_is_shown() -> Result<()> {
         pictures: usize,
         /// How many of those pictures are blurred.
         blurred: usize,
-        /// How many content warnings the post shows.
-        warnings: usize,
+        /// Whether the post shows a content warning.
+        warning: bool,
         /// How many "Hide" buttons the post has, which X adds only once
         /// "Show" on the post's own content warning has been clicked.
         hide_buttons: usize,
@@ -230,37 +231,30 @@ async fn flagged_picture_is_shown() -> Result<()> {
                 }}
                 return false;
             }};
-            const shown = {{ visibilityProperty: true, opacityProperty: true }};
             return {{
                 pictures: pictures.length,
                 blurred: pictures.filter(blurred).length,
-                warnings: [...(post?.querySelectorAll("div") ?? [])].filter((d) => d.childElementCount === 0 && d.innerText.startsWith("Content warning:") && d.checkVisibility(shown)).length,
+                warning: post?.innerText.includes("Content warning:") ?? false,
                 hide_buttons: [...(post?.querySelectorAll("button") ?? [])].filter((b) => b.innerText.trim() === "Hide").length,
                 clicked: {CLICKED_TEXTS},
             }};
         }})()"#
     );
-    with_login("twitter", FLAGGED_PICTURE_POST, LOGGED_IN, async |tab| {
-        // With the setting on, X shows the picture without a content warning.
-        wait_for(
-            tab,
-            "the userscript to click \"Show\" on the post's content warning, and the page to show \
-             the picture unblurred (the account's setting \"Display media that may contain \
-             sensitive content\", at https://x.com/settings/content_you_see, must be off for this \
-             test)",
-            &expression,
-            Duration::from_secs(30),
-            Duration::from_secs(3),
-            |p: &Page| {
-                p.pictures > 0
-                    && p.blurred == 0
-                    && p.warnings == 0
-                    && p.hide_buttons == 1
-                    && p.clicked.iter().any(|text| text == "Show")
-            },
-        )
-        .await?;
-        Ok(())
-    })
+    check(
+        FLAGGED_PICTURE_POST,
+        "the userscript to click \"Show\" on the post's content warning, and the page to show the \
+         picture unblurred (the account's setting \"Display media that may contain sensitive \
+         content\", at https://x.com/settings/content_you_see, must be off: with it on, X shows \
+         the picture without a content warning)",
+        &expression,
+        Duration::from_secs(30),
+        |p: &Page| {
+            p.pictures > 0
+                && p.blurred == 0
+                && !p.warning
+                && p.hide_buttons == 1
+                && p.clicked.iter().any(|text| text == "Show")
+        },
+    )
     .await
 }
