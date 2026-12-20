@@ -1339,19 +1339,23 @@ if (document.querySelector("#mastodon[data-props], #mastodon-status[data-props]"
 // Test page (logged in): https://x.com/AChillGhost/status/1761774191920005343
 // Expected: all replies expanded; "Show replies" is not visible
 //
-// Test page (logged in): https://x.com/Aella_Girl/status/1811478649964843329
-// Expected: after scrolling down, "Show probable spam" button is not visible; "Probable spam" tweets are visible
-//
-// Test page (logged in): https://x.com/liz_love_lace/status/1812457271126835489
-// Expected: after scrolling down, "Show additional replies, including those that may contain offensive content" is not visible
-//
 // Test page (logged in): https://x.com/ledwards/status/1916218168626012356
-// Expected: after scrolling down about 4000 pixels, no long reply above that point shows "Show more"
+// Expected: after scrolling down about 8000 pixels, no long reply above that point shows "Show more"
 //
 // Test page (logged in): https://x.com/KalebPrime/status/1486262773743038464
 // Expected: for an account whose setting "Display media that may contain sensitive content" is off, the picture is not blurred, and "Content warning: Sensitive content" is not visible
+// Expected: after scrolling down, "Show probable spam" button is not visible; "Probable spam" tweets are visible
 if (loc.startsWith("https://twitter.com/") || loc.startsWith("https://x.com/")) {
 	observe(1000, [
+		// "Show replies" and "Show probable spam", each a row among a post's replies
+		'li[data-index] button[type="button"][data-navigation-stop]',
+		// "Show more" at the end of a long post's text
+		'article button[lang][type="button"]',
+		// "Show" on the cover "Content warning: ..." over a post's media
+		'article svg[data-icon="icon-eye-off"] ~ button[data-slot="xds-button"]',
+
+		// The rest are for the design from before November 2026, which X still
+		// shows to accounts in some countries.
 		// "Show replies"
 		'button[role="button"] > div > div > div[style][dir] > span[class^="css-"]',
 		// "Show probable spam"
@@ -1364,8 +1368,11 @@ if (loc.startsWith("https://twitter.com/") || loc.startsWith("https://x.com/")) 
 		// "View" button on "The following media includes potentially sensitive content."
 		'button > div > div > span > span[class="css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3"]',
 	], el => {
-		if (el.innerText === "Show replies" || el.innerText === "Show probable spam" || el.innerText === "Show" || el.innerText === "Show more" || el.innerText === "View") {
-			el.click();
+		const texts = ["Show replies", "Show probable spam", "Show more", "Show", "View"];
+		// X's server renders the page (since November 2026), so React may not
+		// have hydrated `el` yet.
+		if (texts.includes(el.innerText.trim()) && look_again_unless(react_hydrated(el))) {
+			click_if_unclicked(el);
 		}
 	});
 }
